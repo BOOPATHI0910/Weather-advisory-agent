@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Log In - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <div class="container auth-container">
+        <div class="glass-card">
+            <div class="text-center mb-4">
+                <i class="bi bi-cloud-sun-fill text-primary display-4 mb-2"></i>
+                <h2 class="fw-bold">Welcome Back</h2>
+                <p class="text-secondary-custom">Log in to check advisories and warnings</p>
+            </div>
+            
+            <!-- Messages -->
+            <div th:if="${param.logout}" class="alert alert-success py-2 border-0 small text-center" style="border-radius: 8px;">
+                You have been logged out successfully.
+            </div>
+            <div th:if="${param.registered}" class="alert alert-success py-2 border-0 small text-center" style="border-radius: 8px;">
+                Account registered successfully! Please log in.
+            </div>
+            <div th:if="${error}" class="alert alert-danger py-2 border-0 small text-center" style="border-radius: 8px;">
+                <span th:text="${error}">Error Message</span>
+            </div>
+
+            <!-- Login Form -->
+            <form th:action="@{/auth/login}" th:object="${loginRequest}" method="POST">
+                <div class="mb-3">
+                    <label for="username" class="form-label fw-semibold">Username</label>
+                    <input type="text" class="form-control" th:field="*{username}" id="username" placeholder="Enter username" style="border-radius: 8px;" required>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">Username error</div>
+                </div>
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between">
+                        <label for="password" class="form-label fw-semibold">Password</label>
+                        <!-- Simulating forgot password link -->
+                        <a href="#" class="small text-decoration-none" onclick="alert('Forgot password simulated. Please check with administrator to reset password.')">Forgot Password?</a>
+                    </div>
+                    <input type="password" class="form-control" th:field="*{password}" id="password" placeholder="Enter password" style="border-radius: 8px;" required>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Password error</div>
+                </div>
+                <button type="submit" class="btn btn-primary-custom w-100 py-2.5">Log In</button>
+            </form>
+            
+            <div class="text-center mt-4">
+                <p class="mb-0 text-secondary-custom">Don't have an account? <a href="/register" class="text-primary fw-semibold text-decoration-none">Sign Up</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle with Popper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Check local storage theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.body.classList.remove('dark-theme');
+            document.body.classList.add('light-theme');
+        }
+    </script>
+</body>
+</html>

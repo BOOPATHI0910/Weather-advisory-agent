@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Profile - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/nav :: nav}"></div>
+
+    <main class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="glass-card">
+                    <h2 class="fw-bold mb-3"><i class="bi bi-person-gear text-primary me-2"></i>Account Profile Settings</h2>
+                    <p class="text-secondary-custom mb-4">Modify your email address or update your password.</p>
+                    
+                    <div id="profileSuccessMsg" class="alert alert-success py-2 border-0 small text-center d-none" style="border-radius: 8px;"></div>
+                    <div id="profileErrorMsg" class="alert alert-danger py-2 border-0 small text-center d-none" style="border-radius: 8px;"></div>
+
+                    <form id="profileForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Username</label>
+                            <input type="text" class="form-control" th:value="${user.username}" readonly style="border-radius: 8px; background: rgba(0,0,0,0.15); border-color: rgba(255,255,255,0.05); color: var(--text-secondary-dark);">
+                            <div class="form-text text-muted">Usernames cannot be changed.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="emailInput" class="form-label fw-semibold">Email Address</label>
+                            <input type="email" class="form-control" th:value="${user.email}" id="emailInput" required style="border-radius: 8px;">
+                        </div>
+                        <div class="mb-4">
+                            <label for="passwordInput" class="form-label fw-semibold">New Password</label>
+                            <input type="password" class="form-control" id="passwordInput" placeholder="Leave empty to keep current password" style="border-radius: 8px;">
+                        </div>
+                        <button type="submit" class="btn btn-primary-custom w-100 py-2">Save Profile Settings</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+    
+    <script>
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const password = document.getElementById('passwordInput').value;
+            
+            const successDiv = document.getElementById('profileSuccessMsg');
+            const errorDiv = document.getElementById('profileErrorMsg');
+            successDiv.classList.add('d-none');
+            errorDiv.classList.add('d-none');
+            
+            const params = new URLSearchParams();
+            params.append('email', email);
+            if (password) {
+                params.append('password', password);
+            }
+            
+            fetch('/api/profile/update', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: params
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.ok) {
+                    successDiv.textContent = data.message;
+                    successDiv.classList.remove('d-none');
+                    document.getElementById('passwordInput').value = '';
+                } else {
+                    errorDiv.textContent = data.message || 'Error updating profile';
+                    errorDiv.classList.remove('d-none');
+                }
+            })
+            .catch(err => {
+                errorDiv.textContent = 'Network or API failure';
+                errorDiv.classList.remove('d-none');
+            });
+        });
+    </script>
+</body>
+</html>

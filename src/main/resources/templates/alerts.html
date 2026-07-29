@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Weather Warnings - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/nav :: nav}"></div>
+
+    <main class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="glass-card">
+                    <h2 class="fw-bold mb-1"><i class="bi bi-bell-fill text-danger me-2"></i>Weather Warnings Feed</h2>
+                    <p class="text-secondary-custom mb-4">Historical extreme weather notifications triggered by automation systems.</p>
+
+                    <div th:if="${alertsList.isEmpty()}" class="text-center py-5">
+                        <i class="bi bi-shield-check display-4 text-success mb-3 d-block"></i>
+                        <p class="text-secondary-custom">No safety warnings triggered yet. Warnings trigger automatically during extreme weather checks.</p>
+                    </div>
+
+                    <!-- Alerts Feed List -->
+                    <div th:if="${!alertsList.isEmpty()}">
+                        <div class="mb-3 p-3 position-relative" 
+                             th:each="alert : ${alertsList}" 
+                             style="border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.05); border-left: 5px solid;" 
+                             th:styleappend="${alert.alertType.contains('Heavy') || alert.alertType.contains('Heat') || alert.alertType.contains('Thunder') ? 'border-left-color: var(--danger-color);' : 'border-left-color: var(--warning-color);'}">
+                            
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="fw-bold mb-1 d-flex align-items-center">
+                                        <i class="bi bi-exclamation-triangle-fill text-warning me-2" th:if="${!alert.alertType.contains('Heavy')}"></i>
+                                        <i class="bi bi-cloud-lightning-rain-fill text-danger me-2" th:if="${alert.alertType.contains('Heavy') || alert.alertType.contains('Thunder')}"></i>
+                                        <span th:text="${alert.alertType}">Alert Type</span>
+                                        <span class="badge bg-secondary ms-2 text-uppercase fs-6" th:text="${alert.cityName}" style="font-size: 0.75rem !important;">City</span>
+                                    </h5>
+                                    <p class="mb-0 text-secondary-custom" th:text="${alert.message}">Alert message content</p>
+                                </div>
+                                <span class="text-muted small" th:text="${#temporals.format(alert.triggeredAt, 'yyyy-MM-dd HH:mm:ss')}">Timestamp</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>

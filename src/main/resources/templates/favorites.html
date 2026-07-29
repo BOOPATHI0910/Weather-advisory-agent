@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Favorites - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/nav :: nav}"></div>
+
+    <main id="favoritesPageContainer" class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="glass-card">
+                    <h2 class="fw-bold mb-1"><i class="bi bi-star-fill text-warning me-2"></i>Favorite Cities</h2>
+                    <p class="text-secondary-custom mb-4">View and manage your saved locations for instant tracking.</p>
+
+                    <div th:if="${favoritesList.isEmpty()}" class="text-center py-5">
+                        <i class="bi bi-star-half display-4 text-muted mb-3 d-block"></i>
+                        <p class="text-secondary-custom">You haven't saved any cities to your favorites yet.</p>
+                        <a href="/dashboard" class="btn btn-primary-custom btn-sm">Search and Add Favorites</a>
+                    </div>
+
+                    <div class="row" th:if="${!favoritesList.isEmpty()}">
+                        <div class="col-md-6 mb-3" th:each="fav : ${favoritesList}">
+                            <div class="p-3 d-flex justify-content-between align-items-center" style="border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05);">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-geo-alt-fill text-danger me-2 fs-5"></i>
+                                    <div>
+                                        <h5 class="mb-0 fw-bold" th:text="${fav.cityName}">City Name</h5>
+                                        <small class="text-secondary-custom">Added: <span th:text="${#temporals.format(fav.createdAt, 'yyyy-MM-dd')}">Date</span></small>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <!-- Search Link -->
+                                    <a th:href="@{/dashboard(city=${fav.cityName})}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="bi bi-cloud-sun"></i> View
+                                    </a>
+                                    <!-- Toggle Favorite (acts as remove) -->
+                                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3" th:data-city="${fav.cityName}" onclick="removeFavorite(this.dataset.city)">
+                                        <i class="bi bi-trash"></i> Remove
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+
+    <script>
+        function removeFavorite(city) {
+            if (confirm('Remove ' + city + ' from your favorites?')) {
+                fetch(`/weather/favorite/toggle?city=${encodeURIComponent(city)}`, {
+                    method: 'POST'
+                })
+                .then(res => res.json())
+                .then(() => {
+                    window.location.reload();
+                })
+                .catch(err => console.error('Error removing favorite:', err));
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Dashboard - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/nav :: nav}"></div>
+
+    <!-- Dashboard Content -->
+    <main class="container py-4">
+        <!-- Search and Header Section -->
+        <div class="row align-items-center mb-4">
+            <div class="col-md-6 mb-3 mb-md-0">
+                <h1 class="h3 fw-bold mb-0">Weather Advisory Dashboard</h1>
+                <p class="text-secondary-custom mb-0">Get live weather diagnostics and recommendations instantly.</p>
+            </div>
+            <div class="col-md-6">
+                <form id="searchForm" class="d-flex gap-2">
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-secondary-custom" style="border-radius: 30px 0 0 30px; border-color: rgba(255,255,255,0.1);"><i class="bi bi-search"></i></span>
+                        <input type="text" id="cityInput" class="form-control border-start-0 search-bar-custom" placeholder="Search city name (e.g. Cairo, London, Dubai...)" style="border-radius: 0 30px 30px 0;" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom px-4" style="border-radius: 30px;"><i class="bi bi-cloud-arrow-down-fill"></i> Fetch</button>
+                </form>
+                <div id="searchErrorMessage" class="alert alert-danger py-2 mt-2 border-0 small text-center d-none" style="border-radius: 8px;"></div>
+            </div>
+        </div>
+
+        <!-- Main Display Grid -->
+        <div class="row">
+            <!-- Sidebar: Favorites & History -->
+            <div class="col-lg-3 mb-4 order-lg-1">
+                <!-- Favorites Card -->
+                <div class="glass-card mb-4">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-star-fill text-warning me-2"></i>Favorites</span>
+                        <span class="badge bg-secondary rounded-pill" th:text="${favorites.size()}">0</span>
+                    </h5>
+                    <div class="list-group list-group-custom" id="favoritesSidebarList">
+                        <div th:if="${favorites.isEmpty()}" class="text-muted small py-2">No favorites added yet. Search a city and click the star to save it here!</div>
+                        <button th:each="fav : ${favorites}" 
+                                th:text="${fav.cityName}" 
+                                th:data-city="${fav.cityName}" 
+                                class="list-group-item list-group-item-action favorite-item-click text-start text-secondary-custom" 
+                                onclick="fetchWeather(this.dataset.city)">
+                            City Name
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recent History Card -->
+                <div class="glass-card">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between">
+                        <span><i class="bi bi-clock-history text-primary me-2"></i>Recent Searches</span>
+                        <button class="btn btn-link btn-sm text-danger p-0 text-decoration-none" onclick="clearAllHistory()" th:if="${!recentSearches.isEmpty()}">Clear All</button>
+                    </h5>
+                    <div class="list-group list-group-custom" id="historySidebarList">
+                        <div th:if="${recentSearches.isEmpty()}" class="text-muted small py-2">Search history is empty.</div>
+                        <button th:each="hist : ${recentSearches}" 
+                                th:text="${hist.cityName}" 
+                                th:data-city="${hist.cityName}" 
+                                class="list-group-item list-group-item-action text-start text-secondary-custom" 
+                                onclick="fetchWeather(this.dataset.city)">
+                            City Name
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Central Content: Weather, Advisories & Trends -->
+            <div class="col-lg-9 mb-4 order-lg-2">
+                <!-- Loading Spinner -->
+                <div id="loadingSpinner" class="text-center py-5 d-none">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-secondary-custom mt-3">Synthesizing live weather analytics...</p>
+                </div>
+
+                <!-- Weather Display Section -->
+                <div id="weatherDisplaySection" class="d-none">
+                    <div class="row">
+                        <!-- Primary Weather Details Card -->
+                        <div class="col-md-6 mb-4">
+                            <div class="glass-card h-100 position-relative">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h2 id="cityNameText" class="fw-bold display-6 mb-1">City Name</h2>
+                                        <p class="text-secondary-custom text-capitalize mb-0" id="weatherDescText">Clear Sky</p>
+                                    </div>
+                                    <span id="favoriteStarIcon" class="favorite-star" onclick="toggleFavoriteCity()">☆</span>
+                                </div>
+                                <div class="d-flex align-items-center my-3">
+                                    <div class="temp-display"><span id="tempVal">--</span>°C</div>
+                                    <img id="weatherIconImg" src="" alt="Weather Icon" class="weather-icon-lg ms-3">
+                                </div>
+                                <div class="text-muted small">
+                                    <i class="bi bi-clock me-1"></i> Last updated: <span id="updateTimeText">--:--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Warnings Alert Panel -->
+                        <div class="col-md-6 mb-4">
+                            <div class="glass-card h-100">
+                                <h5 class="fw-bold mb-3 text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i>Safety Warnings</h5>
+                                <div id="alertsContainer" class="mb-3">
+                                    <!-- Dynamic warning badges -->
+                                </div>
+                                <hr class="opacity-10">
+                                <h5 class="fw-bold mb-2"><i class="bi bi-info-circle-fill text-primary me-2"></i>AI Advisory Engine</h5>
+                                <div id="advisoriesContainer" class="small text-secondary-custom">
+                                    <!-- Dynamic recommendations -->
+                                </div>
+                                <hr class="opacity-25">
+
+<h5 class="fw-bold mb-2 text-success">
+    <i class="bi bi-tree-fill me-2"></i>
+    Farmer Advisory
+</h5>
+
+<div id="farmerAdviceContainer"
+     class="small text-secondary-custom">
+</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fine Diagnostics Grid -->
+                    <div class="row mb-4">
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-droplet-fill text-info fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Humidity</span>
+                                <strong id="humidityVal">--</strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-wind text-light fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Wind Speed</span>
+                                <strong id="windVal">--</strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-speedometer text-warning fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Pressure</span>
+                                <strong id="pressureVal">--</strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-eye-fill text-success fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Visibility</span>
+                                <strong id="visibilityVal">--</strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-sunrise-fill text-warning fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Sunrise</span>
+                                <strong id="sunriseVal">--</strong>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-4 col-md-2 mb-3">
+                            <div class="weather-metric-card">
+                                <i class="bi bi-sunset-fill text-danger fs-4 mb-1 d-block"></i>
+                                <span class="text-secondary-custom small d-block">Sunset</span>
+                                <strong id="sunsetVal">--</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Temperature & Humidity Trend Graphs -->
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="glass-card">
+                                <div class="glass-card mb-4">
+    <h5 class="fw-bold mb-3">
+        <i class="bi bi-calendar-week text-info me-2"></i>
+        5-Day Weather Forecast
+    </h5>
+
+    <div id="forecastContainer" class="row"></div>
+</div>
+                                <h5 class="fw-bold mb-3"><i class="bi bi-activity text-primary me-2"></i>24-Hour Weather Diagnostic Trends</h5>
+                                <div class="chart-container">
+                                    <canvas id="weatherTrendsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+   <script>
+
+async function loadForecast(city) {
+
+    console.log("Loading forecast for:", city);
+
+    const response = await fetch(`/forecast/${city}`);
+
+    console.log("Forecast response status:", response.status);
+
+    const data = await response.json();
+
+    console.log("Forecast data:", data);
+
+    displayForecast(data);
+}
+
+function displayForecast(data) {
+
+    console.log("Display forecast called");
+
+    const container =
+        document.getElementById("forecastContainer");
+
+    console.log("Container:", container);
+
+    container.innerHTML = "";
+
+    const dailyForecast = data.list.slice(0, 5);
+
+    console.log("Forecast items:", dailyForecast.length);
+
+    dailyForecast.forEach(item => {
+
+        const date =
+            item.dt_txt.split(" ")[0];
+
+        const temp =
+            item.main.temp;
+
+        const desc =
+            item.weather[0].description;
+
+        container.innerHTML += `
+<div class="col forecast-card">
+    <div class="forecast-day">${date}</div>
+
+    <div class="forecast-icon">
+        ☀️
+    </div>
+
+    <div class="forecast-temp">${temp.toFixed(1)}°C</div>
+
+    <div class="forecast-desc">${desc}</div>
+
+    <div class="forecast-extra">
+        <div>💧 ${item.main.humidity}%</div>
+        <div>🌬 ${item.wind.speed} km/h</div>
+        <div>⚡ ${item.main.pressure} hPa</div>
+    </div>
+</div>
+`;
+    });
+}
+
+</script>
+</body>
+</html>

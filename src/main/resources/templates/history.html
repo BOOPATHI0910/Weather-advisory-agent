@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: header('Search History - Weather Advisory Agent')}"></head>
+<body class="dark-theme">
+
+    <!-- Navigation -->
+    <div th:replace="~{fragments/nav :: nav}"></div>
+
+    <main class="container py-4">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="glass-card">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="fw-bold mb-1"><i class="bi bi-clock-history text-primary me-2"></i>Search History</h2>
+                            <p class="text-secondary-custom mb-0">List of cities searched recently.</p>
+                        </div>
+                        <button class="btn btn-danger btn-sm px-3 rounded-pill" onclick="clearAllHistory()" th:if="${!historyList.isEmpty()}">
+                            <i class="bi bi-trash-fill"></i> Clear All
+                        </button>
+                    </div>
+
+                    <div th:if="${historyList.isEmpty()}" class="text-center py-5">
+                        <i class="bi bi-calendar2-x display-4 text-muted mb-3 d-block"></i>
+                        <p class="text-secondary-custom">Your search history is empty.</p>
+                        <a href="/dashboard" class="btn btn-primary-custom btn-sm">Search Cities Now</a>
+                    </div>
+
+                    <div class="table-responsive" th:if="${!historyList.isEmpty()}">
+                        <table class="table table-hover align-middle" style="color: inherit;">
+                            <thead>
+                                <tr style="border-color: rgba(255,255,255,0.08);">
+                                    <th>City Name</th>
+                                    <th>Searched Time</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${historyList}" th:id="'history-row-' + ${item.id}" style="border-color: rgba(255,255,255,0.05);">
+                                    <td>
+                                        <a th:href="@{/dashboard(city=${item.cityName})}" th:text="${item.cityName}" class="text-decoration-none fw-semibold" style="color: var(--accent-color);">City Name</a>
+                                    </td>
+                                    <td class="text-secondary-custom" th:text="${#temporals.format(item.searchedAt, 'yyyy-MM-dd HH:mm:ss')}">Timestamp</td>
+                                    <td class="text-center">
+                                        <button class="btn btn-link btn-sm text-danger p-0" th:onclick="'deleteHistoryItem(' + ${item.id} + ')'">
+                                            <i class="bi bi-x-circle-fill fs-5"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
